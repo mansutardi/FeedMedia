@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak ZIP proyek
+        run: |
+          ZIP=$(ls -t *.zip | head -1)
+          echo "ZIP: $ZIP"
+          mkdir -p src
+          unzip -oq "$ZIP" -d src
+          G=$(find src -name settings.gradle | head -1)
+          echo "PROJ=$(dirname "$G")" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.5
+      - name: Build
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FeedMedia-apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/release/*.apk
